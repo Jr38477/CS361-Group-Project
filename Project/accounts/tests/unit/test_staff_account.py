@@ -36,9 +36,25 @@ class PB4Base(TestCase):
         self.client.force_login(self.admin)
 
     # ---- helpers ----
-    def submit(self, name="Ada Lovelace", email="ada@example.test", role="instructor"):
+    def submit(
+        self,
+        name="Ada Lovelace",
+        email="ada@example.test",
+        role="instructor",
+        password=PASSWORD,
+        confirm_password=PASSWORD,
+    ):
         """POST without following redirects so status codes stay visible."""
-        return self.client.post(self.url, {"name": name, "email": email, "role": role})
+        return self.client.post(
+            self.url,
+            {
+                "name": name,
+                "email": email,
+                "role": role,
+                "password": password,
+                "confirm_password": confirm_password,
+            },
+        )
 
     def feedback(self, response):
         """Only what the admin is told: flash messages + form errors.
@@ -72,7 +88,9 @@ class SuccessfullyCreateStaffAccountTests(PB4Base):
         self.assertEqual(User.objects.count(), before + 1)
 
         account = User.objects.get(email="ada@example.test")
-        self.assertEqual(account.first_name, "Ada Lovelace")
+        self.assertEqual(account.first_name, "Ada")
+        self.assertEqual(account.last_name, "Lovelace")
+        self.assertEqual(account.get_full_name(), "Ada Lovelace")
         self.assertTrue(account.is_staff)
         self.assertFalse(account.is_superuser)
         self.assertEqual(
@@ -84,20 +102,80 @@ class SuccessfullyCreateStaffAccountTests(PB4Base):
 
         self.assertEqual(response.status_code, 302)
         account = User.objects.get(email="grace@example.test")
-        self.assertEqual(account.first_name, "Grace Hopper")
+        self.assertEqual(account.first_name, "Grace")
+        self.assertEqual(account.last_name, "Hopper")
         self.assertTrue(account.is_staff)
         self.assertEqual(list(account.groups.values_list("name", flat=True)), ["TA"])
 
-    def test_new_account_has_unusable_password_and_username(self):
+    def test_new_account_has_hashed_password_and_username(self):
         self.submit(email="pw@example.test")
         account = User.objects.get(email="pw@example.test")
-        self.assertFalse(account.has_usable_password())
+        self.assertTrue(account.has_usable_password())
+        self.assertNotEqual(account.password, PASSWORD)
+        self.assertTrue(account.check_password(PASSWORD))
         self.assertTrue(account.username)
+
+    def test_single_word_name_is_stored_as_first_name(self):
+        self.submit(name="  Ada  ", email="single@example.test")
+        account = User.objects.get(email="single@example.test")
+        self.assertEqual(account.first_name, "Ada")
+        self.assertEqual(account.last_name, "")
+        self.assertEqual(account.get_full_name(), "Ada")
+
+    def test_extra_name_whitespace_is_normalized_before_splitting(self):
+        self.submit(name="  Ada   Byron  Lovelace  ", email="spaces@example.test")
+        account = User.objects.get(email="spaces@example.test")
+        self.assertEqual(account.first_name, "Ada")
+        self.assertEqual(account.last_name, "Byron Lovelace")
+        self.assertEqual(account.get_full_name(), "Ada Byron Lovelace")
+
+    def test_password_confirmation_mismatch_blocks_creation(self):
+        before = User.objects.count()
+        response = self.submit(confirm_password="different-password")
+        self.assert_not_created(response, before)
+        self.assertIn("confirm_password", response.context["form"].errors)
+        self.assertIn("do not match", self.feedback(response))
+
+    def test_weak_password_blocks_creation(self):
+        before = User.objects.count()
+        response = self.submit(password="123", confirm_password="123")
+        self.assert_not_created(response, before)
+        self.assertIn("password", response.context["form"].errors)
+
+    def test_password_fields_are_masked_and_not_refilled(self):
+        from django import forms
+
+        response = self.client.post(
+            self.url,
+            {
+                "name": "Ada Lovelace",
+                "email": "ada@example.test",
+                "role": "instructor",
+                "password": "123",
+                "confirm_password": "123",
+            },
+        )
+        self.assertIsInstance(
+            response.context["form"].fields["password"].widget,
+            forms.PasswordInput,
+        )
+        self.assertIsInstance(
+            response.context["form"].fields["confirm_password"].widget,
+            forms.PasswordInput,
+        )
+        self.assertNotContains(response, 'value="123"')
+        self.assertNotContains(response, 'value="A-strong-test-password-42!"')
 
     def test_success_message_is_shown(self):
         response = self.client.post(
             self.url,
-            {"name": "Msg", "email": "msg@example.test", "role": "ta"},
+            {
+                "name": "Msg",
+                "email": "msg@example.test",
+                "role": "ta",
+                "password": PASSWORD,
+                "confirm_password": PASSWORD,
+            },
             follow=True,
         )
         self.assertTrue(list(get_messages(response.wsgi_request)))
@@ -194,7 +272,7 @@ class MissingOrInvalidInformationTests(PB4Base):
     EXPECTED = ("required", "invalid", "pop up", "popup")
 
     def test_each_missing_field_blocks_creation_and_shows_message(self):
-        for field in ("name", "email", "role"):
+        for field in ("name", "email", "role", "password", "confirm_password"):
             with self.subTest(missing=field):
                 before = User.objects.count()
                 response = self.submit(**{field: ""})
@@ -353,7 +431,13 @@ class CreateStaffAccountFormTests(TestCase):
         Group.objects.get_or_create(name="TA")
 
     def form(self, **overrides):
-        data = {"name": "Ada Lovelace", "email": "ada@example.test", "role": "instructor"}
+        data = {
+            "name": "Ada Lovelace",
+            "email": "ada@example.test",
+            "role": "instructor",
+            "password": PASSWORD,
+            "confirm_password": PASSWORD,
+        }
         data.update(overrides)
         return CreateStaffAccountForm(data)
 
@@ -364,7 +448,10 @@ class CreateStaffAccountFormTests(TestCase):
     def test_all_fields_required(self):
         form = CreateStaffAccountForm({})
         self.assertFalse(form.is_valid())
-        self.assertEqual(set(form.errors), {"name", "email", "role"})
+        self.assertEqual(
+            set(form.errors),
+            {"name", "email", "role", "password", "confirm_password"},
+        )
 
     def test_clean_email_strips_whitespace(self):
         form = self.form(email="  ada@example.test  ")
@@ -406,6 +493,21 @@ class CreateStaffAccountFormTests(TestCase):
     def test_name_max_length_150(self):
         self.assertTrue(self.form(name="x" * 150).is_valid())
         self.assertFalse(self.form(name="x" * 151).is_valid())
+
+    def test_password_confirmation_must_match(self):
+        form = self.form(confirm_password="different-password")
+        self.assertFalse(form.is_valid())
+        self.assertIn("confirm_password", form.errors)
+
+    def test_password_is_checked_by_django_validators(self):
+        form = self.form(password="123", confirm_password="123")
+        self.assertFalse(form.is_valid())
+        self.assertIn("password", form.errors)
+
+    def test_password_similar_to_user_name_is_rejected(self):
+        form = self.form(password="Ada Lovelace", confirm_password="Ada Lovelace")
+        self.assertFalse(form.is_valid())
+        self.assertIn("password", form.errors)
 
     def test_form_does_not_create_a_user(self):
         before = User.objects.count()

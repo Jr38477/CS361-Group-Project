@@ -133,6 +133,8 @@ def create_staff_account(request):
             name = form.cleaned_data["name"]
             email = form.cleaned_data["email"]
             role = form.cleaned_data["role"]
+            password = form.cleaned_data["password"]
+            first_name, _, last_name = name.partition(" ")
 
             if role == "instructor":
                 group_name = "Instructor"
@@ -148,13 +150,13 @@ def create_staff_account(request):
                     user = User.objects.create_user(
                         username=email,
                         email=email,
-                        first_name=name,
+                        first_name=first_name,
+                        last_name=last_name,
                         role=user_role,
                         is_staff=True,
+                        password=password,
                     )
 
-                    user.set_unusable_password()
-                    user.save()
                     user.groups.add(group)
 
                 messages.success(request, f"{group_name} account created successfully.")

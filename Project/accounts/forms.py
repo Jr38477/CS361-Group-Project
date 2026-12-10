@@ -2,6 +2,7 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 
@@ -42,6 +43,16 @@ class CreateStaffAccountForm(forms.Form):
 
     name = forms.CharField(label="Full Name", max_length=150, required=True)
     email = forms.EmailField(label="Email Address", required=True)
+    password = forms.CharField(
+        label="Password",
+        widget=forms.PasswordInput,
+        strip=False,
+    )
+    confirm_password = forms.CharField(
+        label="Confirm Password",
+        widget=forms.PasswordInput,
+        strip=False,
+    )
     role = forms.CharField(
         max_length=20,
         required=True,
@@ -53,12 +64,39 @@ class CreateStaffAccountForm(forms.Form):
     )
 
     def clean_name(self):
-        name = self.cleaned_data.get("name", "").strip()
+        name = " ".join(self.cleaned_data.get("name", "").split())
 
         if not name:
             raise ValidationError("Name is required.")
 
         return name
+
+    def clean_password(self):
+        password = self.cleaned_data.get("password", "")
+        email = self.cleaned_data.get("email", "")
+        name = self.cleaned_data.get("name", "")
+        name_parts = name.split(maxsplit=1)
+        first_name = name_parts[0] if name_parts else ""
+        last_name = name_parts[1] if len(name_parts) > 1 else ""
+        user = User(
+            username=email,
+            email=email,
+            first_name=first_name,
+            last_name=last_name,
+        )
+
+        validate_password(password, user=user)
+        return password
+
+    def clean(self):
+        cleaned_data = super().clean()
+        password = cleaned_data.get("password")
+        confirm_password = cleaned_data.get("confirm_password")
+
+        if password and confirm_password and password != confirm_password:
+            self.add_error("confirm_password", "Passwords do not match.")
+
+        return cleaned_data
 
     def clean_email(self):
         email = self.cleaned_data.get("email", "").strip().lower()
