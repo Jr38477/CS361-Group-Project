@@ -41,7 +41,8 @@ class EmailLoginForm(forms.Form):
 class CreateStaffAccountForm(forms.Form):
     """Validate the information needed to create an instructor or TA."""
 
-    name = forms.CharField(label="Full Name", max_length=150, required=True)
+    first_name = forms.CharField(label="Name", max_length=150, required=True)
+    last_name = forms.CharField(label="Last Name", max_length=150, required=True)
     email = forms.EmailField(label="Email Address", required=True)
     password = forms.CharField(
         label="Password",
@@ -63,21 +64,27 @@ class CreateStaffAccountForm(forms.Form):
         ]),
     )
 
-    def clean_name(self):
-        name = " ".join(self.cleaned_data.get("name", "").split())
+    def clean_first_name(self):
+        first_name = " ".join(self.cleaned_data.get("first_name", "").split())
 
-        if not name:
+        if not first_name:
             raise ValidationError("Name is required.")
 
-        return name
+        return first_name
+
+    def clean_last_name(self):
+        last_name = " ".join(self.cleaned_data.get("last_name", "").split())
+
+        if not last_name:
+            raise ValidationError("Last name is required.")
+
+        return last_name
 
     def clean_password(self):
         password = self.cleaned_data.get("password", "")
         email = self.cleaned_data.get("email", "")
-        name = self.cleaned_data.get("name", "")
-        name_parts = name.split(maxsplit=1)
-        first_name = name_parts[0] if name_parts else ""
-        last_name = name_parts[1] if len(name_parts) > 1 else ""
+        first_name = self.cleaned_data.get("first_name", "")
+        last_name = self.cleaned_data.get("last_name", "")
         user = User(
             username=email,
             email=email,

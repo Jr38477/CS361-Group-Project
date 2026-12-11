@@ -38,7 +38,8 @@ class PB4Base(TestCase):
     # ---- helpers ----
     def submit(
         self,
-        name="Ada Lovelace",
+        first_name="Ada",
+        last_name="Lovelace",
         email="ada@example.test",
         role="instructor",
         password=PASSWORD,
@@ -48,7 +49,8 @@ class PB4Base(TestCase):
         return self.client.post(
             self.url,
             {
-                "name": name,
+                "first_name": first_name,
+                "last_name": last_name,
                 "email": email,
                 "role": role,
                 "password": password,
@@ -82,7 +84,7 @@ class SuccessfullyCreateStaffAccountTests(PB4Base):
 
     def test_creates_instructor_account(self):
         before = User.objects.count()
-        response = self.submit("Ada Lovelace", "ada@example.test", "instructor")
+        response = self.submit(email="ada@example.test", role="instructor")
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(User.objects.count(), before + 1)
@@ -98,7 +100,9 @@ class SuccessfullyCreateStaffAccountTests(PB4Base):
         )
 
     def test_creates_ta_account(self):
-        response = self.submit("Grace Hopper", "grace@example.test", "ta")
+        response = self.submit(
+            first_name="Grace", last_name="Hopper", email="grace@example.test", role="ta"
+        )
 
         self.assertEqual(response.status_code, 302)
         account = User.objects.get(email="grace@example.test")
@@ -115,18 +119,22 @@ class SuccessfullyCreateStaffAccountTests(PB4Base):
         self.assertTrue(account.check_password(PASSWORD))
         self.assertTrue(account.username)
 
-    def test_single_word_name_is_stored_as_first_name(self):
-        self.submit(name="  Ada  ", email="single@example.test")
+    def test_first_and_last_names_are_stored_separately(self):
+        self.submit(first_name="  Ada  ", last_name="  Lovelace  ", email="single@example.test")
         account = User.objects.get(email="single@example.test")
         self.assertEqual(account.first_name, "Ada")
-        self.assertEqual(account.last_name, "")
-        self.assertEqual(account.get_full_name(), "Ada")
+        self.assertEqual(account.last_name, "Lovelace")
+        self.assertEqual(account.get_full_name(), "Ada Lovelace")
 
-    def test_extra_name_whitespace_is_normalized_before_splitting(self):
-        self.submit(name="  Ada   Byron  Lovelace  ", email="spaces@example.test")
+    def test_internal_name_whitespace_is_normalized(self):
+        self.submit(
+            first_name="  Ada   Byron  ",
+            last_name=" Lovelace  ",
+            email="spaces@example.test",
+        )
         account = User.objects.get(email="spaces@example.test")
-        self.assertEqual(account.first_name, "Ada")
-        self.assertEqual(account.last_name, "Byron Lovelace")
+        self.assertEqual(account.first_name, "Ada Byron")
+        self.assertEqual(account.last_name, "Lovelace")
         self.assertEqual(account.get_full_name(), "Ada Byron Lovelace")
 
     def test_password_confirmation_mismatch_blocks_creation(self):
@@ -148,7 +156,8 @@ class SuccessfullyCreateStaffAccountTests(PB4Base):
         response = self.client.post(
             self.url,
             {
-                "name": "Ada Lovelace",
+                "first_name": "Ada",
+                "last_name": "Lovelace",
                 "email": "ada@example.test",
                 "role": "instructor",
                 "password": "123",
@@ -170,7 +179,8 @@ class SuccessfullyCreateStaffAccountTests(PB4Base):
         response = self.client.post(
             self.url,
             {
-                "name": "Msg",
+                "first_name": "Msg",
+                "last_name": "Test",
                 "email": "msg@example.test",
                 "role": "ta",
                 "password": PASSWORD,
@@ -201,9 +211,9 @@ class SuccessfullyCreateStaffAccountTests(PB4Base):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(User.objects.filter(email="padded@example.test").exists())
 
-    def test_same_name_gets_unique_usernames(self):
-        self.submit(name="Same Name", email="s1@example.test")
-        self.submit(name="Same Name", email="s2@example.test")
+    def test_same_names_get_unique_usernames(self):
+        self.submit(first_name="Same", last_name="Name", email="s1@example.test")
+        self.submit(first_name="Same", last_name="Name", email="s2@example.test")
         usernames = User.objects.filter(
             email__in=["s1@example.test", "s2@example.test"]
         ).values_list("username", flat=True)
@@ -272,7 +282,14 @@ class MissingOrInvalidInformationTests(PB4Base):
     EXPECTED = ("required", "invalid", "pop up", "popup")
 
     def test_each_missing_field_blocks_creation_and_shows_message(self):
-        for field in ("name", "email", "role", "password", "confirm_password"):
+        for field in (
+            "first_name",
+            "last_name",
+            "email",
+            "role",
+            "password",
+            "confirm_password",
+        ):
             with self.subTest(missing=field):
                 before = User.objects.count()
                 response = self.submit(**{field: ""})
@@ -287,7 +304,7 @@ class MissingOrInvalidInformationTests(PB4Base):
         self.assertTrue(any(t in self.feedback(response) for t in self.EXPECTED))
 
     def test_whitespace_only_fields_are_treated_as_missing(self):
-        for field in ("name", "email", "role"):
+        for field in ("first_name", "last_name", "email", "role"):
             with self.subTest(blank=field):
                 before = User.objects.count()
                 response = self.submit(**{field: "   "})
@@ -302,14 +319,16 @@ class MissingOrInvalidInformationTests(PB4Base):
                 text = self.feedback(response)
                 self.assertTrue(any(t in text for t in self.EXPECTED), text)
 
-    def test_name_over_150_characters_is_rejected(self):
+    def test_name_fields_over_150_characters_are_rejected(self):
         before = User.objects.count()
-        response = self.submit(name="x" * 151)
+        response = self.submit(first_name="x" * 151)
+        self.assert_not_created(response, before)
+        response = self.submit(last_name="x" * 151)
         self.assert_not_created(response, before)
 
     def test_failed_creation_adds_no_group_membership(self):
         before = User.groups.through.objects.count()
-        self.submit(name="")
+        self.submit(first_name="")
         self.assertEqual(User.groups.through.objects.count(), before)
 
 
@@ -350,7 +369,8 @@ class InvalidEmailFormatTests(PB4Base):
     def test_other_fields_do_not_report_errors(self):
         response = self.submit(email="ada.example.test")
         errors = response.context["form"].errors
-        self.assertNotIn("name", errors)
+        self.assertNotIn("first_name", errors)
+        self.assertNotIn("last_name", errors)
         self.assertNotIn("role", errors)
 
 
@@ -432,7 +452,8 @@ class CreateStaffAccountFormTests(TestCase):
 
     def form(self, **overrides):
         data = {
-            "name": "Ada Lovelace",
+            "first_name": "Ada",
+            "last_name": "Lovelace",
             "email": "ada@example.test",
             "role": "instructor",
             "password": PASSWORD,
@@ -450,7 +471,14 @@ class CreateStaffAccountFormTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertEqual(
             set(form.errors),
-            {"name", "email", "role", "password", "confirm_password"},
+            {
+                "first_name",
+                "last_name",
+                "email",
+                "role",
+                "password",
+                "confirm_password",
+            },
         )
 
     def test_clean_email_strips_whitespace(self):
@@ -490,9 +518,12 @@ class CreateStaffAccountFormTests(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
         self.assertTrue(Group.objects.filter(name="TA").exists())
 
-    def test_name_max_length_150(self):
-        self.assertTrue(self.form(name="x" * 150).is_valid())
-        self.assertFalse(self.form(name="x" * 151).is_valid())
+    def test_name_fields_max_length_150(self):
+        self.assertTrue(
+            self.form(first_name="x" * 150, last_name="y" * 150).is_valid()
+        )
+        self.assertFalse(self.form(first_name="x" * 151).is_valid())
+        self.assertFalse(self.form(last_name="y" * 151).is_valid())
 
     def test_password_confirmation_must_match(self):
         form = self.form(confirm_password="different-password")

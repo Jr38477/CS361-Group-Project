@@ -130,11 +130,11 @@ def create_staff_account(request):
         form = CreateStaffAccountForm(request.POST)
 
         if form.is_valid():
-            name = form.cleaned_data["name"]
+            first_name = form.cleaned_data["first_name"]
+            last_name = form.cleaned_data["last_name"]
             email = form.cleaned_data["email"]
             role = form.cleaned_data["role"]
             password = form.cleaned_data["password"]
-            first_name, _, last_name = name.partition(" ")
 
             if role == "instructor":
                 group_name = "Instructor"
