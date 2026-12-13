@@ -18,3 +18,7 @@ def is_administrator(user):
 def can_fill_staff_role(user, assignment_role):
     account_role = STAFF_ACCOUNT_ROLES.get(assignment_role)
     return account_role is not None and user.is_active and user.role == account_role
+
+
+def is_active_staff(user):
+    return user.is_active and user.role in STAFF_ACCOUNT_ROLES.values()

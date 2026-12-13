@@ -172,7 +172,14 @@ button:disabled { opacity: 0.6; cursor: default; }
   padding: 1rem 0;
   border-bottom: 1px solid var(--line);
 }
-.range h3, .range > .errorlist { grid-column: 1 / -1; }
+.range > .errorlist { grid-column: 1 / -1; }
+.section-row {
+  min-width: 0;
+  margin: 0.8rem 0 0;
+  padding-inline: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
 .add-range { margin-top: 1rem; }
 .errorlist { color: var(--danger); margin: 0.4rem 0; }
 .notice {

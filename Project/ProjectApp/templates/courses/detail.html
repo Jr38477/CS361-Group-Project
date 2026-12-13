@@ -1,13 +1,55 @@
 {% extends 'courses/base.html' %}
-{% block title %}{{ course.course_number }}{% endblock %}
+{% block title %}{{ course.code }}{% endblock %}
 {% block content %}
-<p><a href="{% url 'courses:list' %}">← Courses</a></p>
-<div class="heading"><div><h1>{{ course.course_number }}</h1><p>{{ course.course_name }}</p></div><a class="button danger" href="{% url 'courses:delete' course.pk %}">Delete course</a></div>
-{% for assignment in course.staff_assignments.all %}
-<section class="card"><h2>{{ assignment.get_role_display }}: {% firstof assignment.user.get_full_name assignment.user.get_username %}</h2>
-<div class="table-frame"><table><thead><tr><th scope="col">Date</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Location</th></tr></thead><tbody>
-{% for range in assignment.availability.all %}<tr><td>{{ range.date|date:'Y-m-d' }}</td><td>{{ range.start_time|time:'H:i' }}</td><td>{{ range.end_time|time:'H:i' }}</td><td>{{ range.location }}</td></tr>{% endfor %}
-</tbody></table></div></section>
+<p class="back-link"><a href="{% url 'courses:list' %}">Back to courses</a></p>
+<div class="heading page-intro">
+  <div>
+    <p class="eyebrow">{{ course.code }}</p>
+    <h1>{{ course.course_name }}</h1>
+    <p class="muted">Course lecturer: {% if lecturer %}{% firstof lecturer.get_full_name lecturer.get_username %}{% else %}Unassigned{% endif %}</p>
+  </div>
+  <a class="button danger" href="{% url 'courses:delete' course.pk %}">Delete course</a>
+</div>
+<section class="card">
+  <div class="heading">
+    <h2>Sections</h2>
+    <a class="button" href="{% url 'courses:add_section' course.pk %}">Add section</a>
+  </div>
+  {% if course.sections.all %}
+    <div class="table-frame">
+      <table>
+        <thead><tr><th scope="col">Section</th><th scope="col">Type</th><th scope="col">Meeting time</th><th scope="col">Assigned staff</th></tr></thead>
+        <tbody>
+          {% for section in course.sections.all %}
+            <tr>
+              <td>{{ section.section_number }}</td>
+              <td>{{ section.get_section_type_display }}</td>
+              <td>{{ section.start_time|time:'g:i A' }} to {{ section.end_time|time:'g:i A' }}</td>
+              <td>{% if section.staff %}{% firstof section.staff.get_full_name section.staff.get_username %}{% else %}Unassigned{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No sections have been added yet.</p>
+  {% endif %}
+</section>
+{% for assignment in assignments %}
+  {% if assignment.availability.all %}
+    <section class="card">
+      <h2>{% firstof assignment.user.get_full_name assignment.user.get_username %}: Staff availability</h2>
+      <div class="table-frame">
+        <table>
+          <thead><tr><th scope="col">Date</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Location</th></tr></thead>
+          <tbody>
+            {% for range in assignment.availability.all %}
+              <tr><td>{{ range.date|date:'Y-m-d' }}</td><td>{{ range.start_time|time:'H:i' }}</td><td>{{ range.end_time|time:'H:i' }}</td><td>{{ range.location }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
 {% endfor %}
-<p>This course is available for student assignments.</p>
 {% endblock %}
