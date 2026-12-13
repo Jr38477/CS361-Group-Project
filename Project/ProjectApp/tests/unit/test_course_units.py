@@ -1,6 +1,6 @@
 """Direct tests of course validation and persistence without HTTP requests."""
 
-from datetime import date, time
+from datetime import time
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
@@ -8,9 +8,9 @@ from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase, TestCase
 
 from ... import services
-from ...forms import AvailabilityForm, AvailabilityFormSet
-from ...models import Availability, Course, StaffAssignment
-from ...roles import INSTRUCTOR, TA, is_administrator
+from ...forms import SectionForm
+from ...models import Availability, Course, Section, StaffAssignment
+from ...roles import INSTRUCTOR, is_administrator
 
 
 class CourseValidationTests(SimpleTestCase):
@@ -27,124 +27,94 @@ class CourseValidationTests(SimpleTestCase):
         self.assertEqual(set(caught.exception.message_dict), {"course_number", "course_name"})
 
 
-class AvailabilityValidationTests(SimpleTestCase):
-    def range_payload(self, **overrides):
-        return {
-            "date": "2030-09-04",
-            "start_time": "10:00",
-            "end_time": "10:01",
-            "location": "  Room 180  ",
-            **overrides,
-        }
-
-    def test_form_returns_typed_values_and_accepts_a_positive_interval(self):
-        form = AvailabilityForm(self.range_payload())
-        self.assertTrue(form.is_valid(), form.errors)
-        self.assertEqual(form.cleaned_data, {
-            "date": date(2030, 9, 4),
-            "start_time": time(10),
-            "end_time": time(10, 1),
-            "location": "Room 180",
+class SectionValidationTests(TestCase):
+    def test_form_coerces_times_and_trims_section_number(self):
+        User = get_user_model()
+        ta = User.objects.create_user(username="ta", email="ta@example.test", role=User.Role.TA)
+        form = SectionForm({
+            "section_number": " 801 ", "section_type": "lab",
+            "start_time": "11:30", "end_time": "13:15", "staff": ta.pk,
         })
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["section_number"], "801")
+        self.assertEqual(form.cleaned_data["start_time"], time(11, 30))
+        self.assertEqual(form.cleaned_data["end_time"], time(13, 15))
 
-    def test_form_rejects_equal_or_earlier_end_time_on_end_field(self):
-        for end in ("10:00", "09:59"):
-            with self.subTest(end=end):
-                form = AvailabilityForm(self.range_payload(end_time=end))
-                self.assertFalse(form.is_valid())
-                self.assertEqual(set(form.errors), {"end_time"})
-
-    def test_model_also_rejects_invalid_range_when_called_without_form(self):
-        availability = Availability(start_time=time(10), end_time=time(10))
+    def test_section_model_rejects_invalid_time_range_without_the_form(self):
+        section = Section(section_number="801", start_time=time(10), end_time=time(10))
         with self.assertRaises(ValidationError) as caught:
-            availability.clean()
+            section.clean()
         self.assertIn("end_time", caught.exception.message_dict)
 
-    def test_formset_requires_a_range_after_marked_rows_are_removed(self):
-        data = {
-            "ta1-TOTAL_FORMS": "1",
-            "ta1-INITIAL_FORMS": "0",
-            "ta1-0-DELETE": "on",
-        }
-        data.update({f"ta1-0-{field}": value for field, value in self.range_payload().items()})
-        formset = AvailabilityFormSet(data, prefix="ta1")
-        self.assertFalse(formset.is_valid())
-        self.assertEqual(formset.non_form_errors().as_data()[0].code, "too_few_forms")
+    def test_model_keeps_section_when_staff_account_is_deleted(self):
+        User = get_user_model()
+        ta = User.objects.create_user(username="ta", email="ta@example.test", role=User.Role.TA)
+        course = Course.objects.create(course_number="361", course_name="Software Engineering", course_type="COMPSCI")
+        section = Section.objects.create(
+            course=course, section_number="801", section_type=Section.Type.LAB,
+            start_time=time(11, 30), end_time=time(13, 15), staff=ta,
+        )
+        ta.delete()
+        section.refresh_from_db()
+        self.assertIsNone(section.staff)
+        self.assertEqual(section.course, course)
 
 
 class CourseServiceTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         User = get_user_model()
-        cls.instructor = User.objects.create_user(
-            username="instructor@example.test", email="instructor@example.test", role=User.Role.LECTURER,
-        )
-        cls.ta1 = User.objects.create_user(
-            username="ta1@example.test", email="ta1@example.test", role=User.Role.TA,
-        )
-        cls.ta2 = User.objects.create_user(
-            username="ta2@example.test", email="ta2@example.test", role=User.Role.TA,
-        )
+        cls.lecturer = User.objects.create_user(username="lecturer", email="lecturer@example.test", role=User.Role.LECTURER)
+        cls.ta = User.objects.create_user(username="ta", email="ta@example.test", role=User.Role.TA)
 
-    def staff(self):
-        ranges = [{
-            "date": date(2030, 9, 4),
-            "start_time": time(10),
-            "end_time": time(11),
-            "location": "Room 180",
+    def sections(self):
+        return [{
+            "section_number": "801", "section_type": Section.Type.LAB,
+            "start_time": time(11, 30), "end_time": time(13, 15), "staff": self.ta,
         }]
-        return [(self.instructor, INSTRUCTOR, ranges), (self.ta1, TA, ranges), (self.ta2, TA, ranges)]
 
-    def create(self, staff):
-        return services.create_course(course_number="CS361", course_name="Software Engineering", staff=staff)
+    def create(self, sections):
+        return services.create_course(
+            course_type=" compsci ", course_number="361", course_name="Software Engineering",
+            lecturer=self.lecturer, sections=sections,
+        )
 
     def assert_no_course_records(self):
-        self.assertFalse(Course.objects.exists())
-        self.assertFalse(StaffAssignment.objects.exists())
-        self.assertFalse(Availability.objects.exists())
+        for model in (Course, Section, StaffAssignment, Availability):
+            self.assertFalse(model.objects.exists())
 
-    def test_course_service_rejects_missing_or_extra_staff(self):
-        staff = self.staff()
-        for assignments in (staff[:-1], staff + [staff[-1]]):
-            with self.subTest(count=len(assignments)):
-                with self.assertRaisesMessage(ValidationError, "one instructor and two TAs"):
-                    self.create(assignments)
-                self.assert_no_course_records()
+    def test_course_service_creates_course_with_lecturer_even_without_sections(self):
+        course = self.create([])
+        self.assertEqual(course.code, "COMPSCI 361")
+        self.assertEqual(course.staff_assignments.get(role=INSTRUCTOR).user, self.lecturer)
+        self.assertFalse(course.sections.exists())
 
-    def test_course_service_rejects_the_same_person_twice(self):
-        staff = self.staff()
-        staff[2] = staff[1]
-        with self.assertRaisesMessage(ValidationError, "different people"):
-            self.create(staff)
+    def test_course_service_rechecks_lecturer_role(self):
+        get_user_model().objects.filter(pk=self.lecturer.pk).update(role=get_user_model().Role.TA)
+        with self.assertRaisesMessage(ValidationError, "lecturer is no longer available"):
+            self.create(self.sections())
         self.assert_no_course_records()
 
-    def test_course_service_rolls_back_when_the_last_staff_member_has_no_availability(self):
-        staff = self.staff()
-        staff[2] = (self.ta2, TA, [])
-        with self.assertRaisesMessage(ValidationError, "at least one available time range"):
-            self.create(staff)
+    def test_course_service_rolls_back_if_section_staff_becomes_inactive(self):
+        get_user_model().objects.filter(pk=self.ta.pk).update(is_active=False)
+        with self.assertRaisesMessage(ValidationError, "staff account is no longer available"):
+            self.create(self.sections())
         self.assert_no_course_records()
 
-    def test_course_service_rechecks_a_staff_members_current_role(self):
-        staff = self.staff()
-        get_user_model().objects.filter(pk=self.ta2.pk).update(role=get_user_model().Role.STUDENT)
-        with self.assertRaisesMessage(ValidationError, "no longer available"):
-            self.create(staff)
+    def test_course_service_rolls_back_if_a_later_section_fails(self):
+        sections = self.sections()
+        sections.append(sections[0] | {"section_number": "802", "end_time": time(10)})
+        with self.assertRaisesMessage(ValidationError, "End time must be later"):
+            self.create(sections)
         self.assert_no_course_records()
 
-    def test_course_service_rechecks_that_a_staff_account_still_exists(self):
-        staff = self.staff()
-        get_user_model().objects.filter(pk=self.ta2.pk).delete()
-        with self.assertRaisesMessage(ValidationError, "no longer available"):
-            self.create(staff)
-        self.assert_no_course_records()
-
-    def test_course_service_rechecks_that_a_staff_account_is_active(self):
-        staff = self.staff()
-        get_user_model().objects.filter(pk=self.ta2.pk).update(is_active=False)
-        with self.assertRaisesMessage(ValidationError, "no longer available"):
-            self.create(staff)
-        self.assert_no_course_records()
+    def test_add_section_rechecks_that_its_staff_account_still_exists(self):
+        course = self.create([])
+        values = self.sections()[0]
+        get_user_model().objects.filter(pk=self.ta.pk).delete()
+        with self.assertRaisesMessage(ValidationError, "staff account is no longer available"):
+            services.add_section(course_id=course.pk, values=values)
+        self.assertFalse(course.sections.exists())
 
     def test_delete_service_reports_a_missing_course(self):
         with self.assertRaises(Course.DoesNotExist):
