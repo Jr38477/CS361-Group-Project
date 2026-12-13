@@ -1,1 +1,12 @@
 {% extends 'accounts/dashboard.html' %}
+{% block dashboard_content %}
+  {% if user.is_active and user.role == 'lecturer' %}
+    <div class="dashboard-grid">
+      <section class="card task-card">
+        <h2>Student accounts</h2>
+        <p class="muted">Batch-create student accounts and enroll them in your courses and sections.</p>
+        <a class="button" href="{% url 'courses:batch_students' %}">Batch student accounts</a>
+      </section>
+    </div>
+  {% endif %}
+{% endblock %}
