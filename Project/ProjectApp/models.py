@@ -148,6 +148,7 @@ class Availability(TimeRange):
 class Enrollment(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="enrollments")
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="course_enrollments")
+    sections = models.ManyToManyField(Section, blank=True, related_name="enrolled_students")
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["course", "student"], name="unique_course_student")]

@@ -182,7 +182,8 @@ class BulkCreateOrUpdateStudentsTests(TestCase):
 
     def test_summary_counts_created_updated_and_enrolled(self):
         get_user_model().objects.create_user(
-            username="existing@example.com", email="existing@example.com", password="original",
+            username="existing@example.com", email="existing@example.com",
+            password="original", role=get_user_model().Role.STUDENT,
         )
         records = self.records + [(3, "existing@example.com, Existing, Student")]
         summary = services.bulk_create_or_update_students(self.course, [self.section], records)
@@ -238,7 +239,7 @@ class BatchStudentFormTests(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.cleaned_data["course"], self.course)
         self.assertEqual(
-            set(form.cleaned_data["sections"]),
+            {section.pk for section in form.cleaned_data["sections"]},
             {self.section1.pk, self.section2.pk},
         )
 

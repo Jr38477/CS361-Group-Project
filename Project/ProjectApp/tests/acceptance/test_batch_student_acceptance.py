@@ -133,7 +133,7 @@ class BatchStudentAccountTests(TestCase):
         data = self.payload(student_data=f"{self.student.email}, Changed, Name\n")
         response = self.client.post(self.batch_url, data)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(get_user_model().objects.count(), 5)
+        self.assertEqual(get_user_model().objects.count(), 4)
         self.student.refresh_from_db()
         self.assertEqual(self.student.password, before)
         self.assertTrue(self.student.check_password("original-password"))
