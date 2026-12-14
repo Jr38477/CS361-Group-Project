@@ -1,1 +1,12 @@
 {% extends 'accounts/dashboard.html' %}
+{% block dashboard_content %}
+  {% if user.is_active and user.role == 'lecturer' %}
+    <div class="dashboard-grid">
+      <section class="card task-card">
+        <h2>Students</h2>
+        <p class="muted">See the students in your courses, correct their account information, or reset a password.</p>
+        <a class="button" href="{% url 'students' %}">Manage students</a>
+      </section>
+    </div>
+  {% endif %}
+{% endblock %}

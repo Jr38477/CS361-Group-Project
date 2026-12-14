@@ -1,0 +1,20 @@
+{% extends 'students/base.html' %}
+{% block title %}Edit student{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<p class="back-link"><a href="{% url 'students' %}">Back to students</a></p>
+<h1>Edit student</h1>
+<section class="card">
+  <h2>{{ student.first_name }} {{ student.last_name }}</h2>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% include 'courses/form_fields.html' with fields=form %}
+    <p class="muted">The email is also the student's login.</p>
+    <div class="actions">
+      <button>Save changes</button>
+      <a class="button secondary" href="{% url 'students' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

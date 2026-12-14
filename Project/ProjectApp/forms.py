@@ -5,6 +5,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.forms import BaseFormSet, formset_factory
 
+from .access import taught_courses
 from .models import Course, Section
 from .roles import INSTRUCTOR, STAFF_ACCOUNT_ROLES
 
@@ -185,3 +186,58 @@ class CreateStaffAccountForm(forms.Form):
         Group.objects.get_or_create(name=group_name)
 
         return role
+
+
+# ---------------------------------------------------------------------------
+# PB-17: instructor edits students. The rules live in services.py; these forms
+# only read and keep the values.
+# ---------------------------------------------------------------------------
+
+class CourseChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, course):
+        return f"{course.code} {course.course_name}".strip()
+
+
+class StudentFilterForm(forms.Form):
+    course = CourseChoiceField(queryset=Course.objects.none(), required=False, empty_label="All my courses")
+
+    def __init__(self, data=None, *, instructor):
+        super().__init__(data)
+        self.fields["course"].queryset = taught_courses(instructor)
+
+    def selected_course(self):
+        if not self.is_valid():
+            return None
+        return self.cleaned_data.get("course")
+
+
+class EditStudentForm(forms.Form):
+    first_name = forms.CharField(
+        label="First name", required=False, widget=forms.TextInput(attrs={"maxlength": 150}),
+    )
+    last_name = forms.CharField(
+        label="Last name", required=False, widget=forms.TextInput(attrs={"maxlength": 150}),
+    )
+    email = forms.CharField(
+        label="Email", required=False, widget=forms.EmailInput(attrs={"maxlength": 254}),
+    )
+
+    def __init__(self, data=None, *, student):
+        initial = None
+        if data is None:
+            initial = {"first_name": student.first_name, "last_name": student.last_name, "email": student.email}
+        super().__init__(data, initial=initial)
+
+    def add_service_errors(self, error):
+        """Put each message from update_student() next to its field (others on the whole form)."""
+        if hasattr(error, "error_dict"):
+            for field, field_errors in error.error_dict.items():
+                self.add_error(field if field in self.fields else None, field_errors)
+        else:
+            self.add_error(None, error)
+
+
+class ResetStudentPasswordForm(forms.Form):
+    confirm = forms.BooleanField(
+        label="I understand the student's current password will stop working.", required=False,
+    )
