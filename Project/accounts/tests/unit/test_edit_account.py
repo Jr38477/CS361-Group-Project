@@ -53,8 +53,16 @@ class EditStaffAccountFormTests(TestCase):
             username="grace@example.test",
             email="grace@example.test",
         )
+        User.objects.create_user(
+            username="claimed@example.test",
+            email="different@example.test",
+        )
 
-        for email in ("not-an-email", "grace@example.test"):
+        for email in (
+            "not-an-email",
+            "grace@example.test",
+            "claimed@example.test",
+        ):
             with self.subTest(email=email):
                 form = self.form(email=email)
                 self.assertFalse(form.is_valid())

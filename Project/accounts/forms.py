@@ -109,7 +109,12 @@ class EditStaffAccountForm(forms.Form):
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
-        if User.objects.filter(email__iexact=email).exclude(pk=self.target_user.pk).exists():
+        existing_accounts = User.objects.filter(email__iexact=email)
+        usernames = User.objects.filter(username=email)
+        if self.target_user is not None:
+            existing_accounts = existing_accounts.exclude(pk=self.target_user.pk)
+            usernames = usernames.exclude(pk=self.target_user.pk)
+        if existing_accounts.exists() or usernames.exists():
             raise ValidationError("An account with this email already exists.")
         return email
 

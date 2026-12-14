@@ -176,7 +176,7 @@ def create_staff_account(request):
     return render(request, "accounts/staff/create_staff_account.html", {"form": form})
 
 
-@login_required
+@login_required(login_url="login")
 def edit_staff_account(request, user_id):
     """Allow superusers to update an instructor or TA account."""
     if not request.user.is_superuser:
