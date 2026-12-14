@@ -2,12 +2,12 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from .forms import CreateStaffAccountForm, EmailLoginForm
+from .forms import CreateStaffAccountForm, EditStaffAccountForm, EmailLoginForm
 from .services import authenticate_user, end_user_session, get_dashboard_url_name, user_has_role
 
 
@@ -80,7 +80,14 @@ def admin_dashboard(request):
     denied = _role_dashboard_or_login(request, "admin")
     if denied:
         return denied
-    return render(request, "accounts/dashboard_admin.html", {"role": "Admin"})
+    staff_accounts = User.objects.filter(
+        is_staff=True, role__in=(User.Role.LECTURER, User.Role.TA)
+    ).order_by("first_name", "email")
+    return render(
+        request,
+        "accounts/dashboard_admin.html",
+        {"role": "Admin", "staff_accounts": staff_accounts},
+    )
 
 
 @never_cache
@@ -167,3 +174,67 @@ def create_staff_account(request):
         form = CreateStaffAccountForm()
 
     return render(request, "accounts/staff/create_staff_account.html", {"form": form})
+
+
+@login_required
+def edit_staff_account(request, user_id):
+    """Allow superusers to update an instructor or TA account."""
+    if not request.user.is_superuser:
+        return render(
+            request,
+            "403.html",
+            {"permission_message": "You are not authorized to edit staff accounts."},
+            status=403,
+        )
+
+    target_user = User.objects.filter(pk=user_id).first()
+    if target_user is None:
+        messages.error(request, "Account could not be found.")
+        return redirect("admin_dashboard")
+
+    initial = {
+        "name": target_user.first_name,
+        "email": target_user.email,
+        "role": "instructor" if target_user.role == User.Role.LECTURER else target_user.role,
+    }
+
+    if request.method == "POST":
+        form = EditStaffAccountForm(request.POST, target_user=target_user)
+        if form.is_valid():
+            role = form.cleaned_data["role"]
+            group_name = "Instructor" if role == "instructor" else "TA"
+            user_role = User.Role.LECTURER if role == "instructor" else User.Role.TA
+            try:
+                with transaction.atomic():
+                    group, _ = Group.objects.get_or_create(name=group_name)
+                    target_user.first_name = form.cleaned_data["name"]
+                    target_user.email = form.cleaned_data["email"]
+                    target_user.username = form.cleaned_data["email"]
+                    target_user.role = user_role
+                    target_user.save()
+                    target_user.groups.remove(
+                        *Group.objects.filter(name__in=("Instructor", "TA"))
+                    )
+                    target_user.groups.add(group)
+                messages.success(request, "Account updated.")
+                return redirect("edit_staff_account", user_id=target_user.pk)
+            except DatabaseError:
+                messages.error(request, "unsuccessful edits try again later")
+        else:
+            missing_fields = [
+                field
+                for field in ("name", "email", "role")
+                if any(error.code == "required" for error in form.errors.as_data().get(field, []))
+            ]
+            if missing_fields:
+                messages.error(request, f"Missing field: {', '.join(missing_fields)}.")
+            else:
+                messages.error(request, "Please correct the errors below.")
+    else:
+        form = EditStaffAccountForm(initial=initial, target_user=target_user)
+
+    return render(
+        request,
+        "accounts/staff/edit_staff_account.html",
+        {"form": form, "target_user": target_user},
+    )

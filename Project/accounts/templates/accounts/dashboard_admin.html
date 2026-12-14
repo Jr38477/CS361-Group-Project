@@ -12,6 +12,17 @@
           <h2>Staff accounts</h2>
           <p class="muted">Add instructors and teaching assistants so they can be assigned to courses.</p>
           <a class="button secondary" href="{% url 'create_staff_account' %}">Create staff account</a>
+          {% if staff_accounts %}
+            <ul>
+              {% for account in staff_accounts %}
+                <li>
+                  {{ account.get_full_name|default:account.email }} ({{ account.email }})
+                  — {{ account.get_role_display }}
+                  <a href="{% url 'edit_staff_account' account.pk %}">Edit</a>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
         </section>
       {% endif %}
     </div>

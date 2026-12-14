@@ -85,3 +85,36 @@ class CreateStaffAccountForm(forms.Form):
         Group.objects.get_or_create(name=group_name)
 
         return role
+
+
+class EditStaffAccountForm(forms.Form):
+    """Validate changes to an instructor or teaching assistant account."""
+
+    name = forms.CharField(label="Full Name", max_length=150, required=True)
+    email = forms.EmailField(label="Email Address", required=True)
+    role = forms.ChoiceField(
+        required=True,
+        choices=(("", "Select a role"), ("instructor", "Instructor"), ("ta", "Teaching Assistant")),
+    )
+
+    def __init__(self, *args, target_user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.target_user = target_user
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if not name:
+            raise ValidationError("Name is required.")
+        return name
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(email__iexact=email).exclude(pk=self.target_user.pk).exists():
+            raise ValidationError("An account with this email already exists.")
+        return email
+
+    def clean_role(self):
+        role = self.cleaned_data["role"].strip().lower()
+        if role not in ("instructor", "ta"):
+            raise ValidationError("Invalid role. Role must be instructor or ta.")
+        return role
