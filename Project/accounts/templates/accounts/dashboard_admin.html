@@ -7,6 +7,11 @@
         <p class="muted">Create courses, assign staff, and review their availability.</p>
         <a class="button" href="{% url 'courses:list' %}">Manage courses</a>
       </section>
+      <section class="card task-card">
+        <h2>Student accounts</h2>
+        <p class="muted">Batch-create student accounts and enroll them in a course and its sections.</p>
+        <a class="button" href="{% url 'courses:batch_students' %}">Batch student accounts</a>
+      </section>
       {% if user.is_superuser %}
         <section class="card task-card">
           <h2>Staff accounts</h2>
