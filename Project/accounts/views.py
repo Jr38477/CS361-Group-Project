@@ -7,6 +7,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from ProjectApp.services import MSG_NO_ENROLLMENTS, student_courses
+
 from .forms import EmailLoginForm, PreferredNameForm
 from .services import (
     MSG_PASSWORD_CHANGED,
@@ -111,7 +113,15 @@ def student_dashboard(request):
     denied = _role_dashboard_or_login(request, "student")
     if denied:
         return denied
-    return render(request, "accounts/dashboard_student.html", {"role": "Student"})
+    return render(
+        request,
+        "accounts/dashboard_student.html",
+        {
+            "role": "Student",
+            "enrollments": student_courses(request.user),
+            "no_enrollments_message": MSG_NO_ENROLLMENTS,
+        },
+    )
 
 
 @never_cache
