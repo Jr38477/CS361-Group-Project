@@ -221,3 +221,11 @@ class EditStaffAccountViewTests(TestCase):
         response = self.client.get(reverse("admin_dashboard"))
 
         self.assertContains(response, self.url)
+        self.assertContains(response, reverse("delete_account", args=[self.target.pk]))
+        self.assertContains(response, "Delete")
+
+    def test_edit_page_offers_superuser_a_delete_confirmation_link(self):
+        response = self.client.get(self.url)
+
+        self.assertContains(response, reverse("delete_account", args=[self.target.pk]))
+        self.assertContains(response, "Danger zone")

@@ -24,6 +24,14 @@
                   {{ account.get_full_name|default:account.email }} ({{ account.email }})
                   — {{ account.get_role_display }}
                   <a href="{% url 'edit_staff_account' account.pk %}">Edit</a>
+                  {% if request.user.is_superuser %}
+                    <a class="button danger" href="{% url 'delete_account' account.pk %}">
+                      <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24">
+                        <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                      </svg>
+                      Delete
+                    </a>
+                  {% endif %}
                 </li>
               {% endfor %}
             </ul>

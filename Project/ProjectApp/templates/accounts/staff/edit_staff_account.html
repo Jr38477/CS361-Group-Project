@@ -24,4 +24,16 @@
       </div>
     </form>
   </section>
+  {% if request.user.is_superuser %}
+    <section class="card">
+      <h2>Danger zone</h2>
+      <p class="muted">Deactivate this staff account and prevent further sign-ins.</p>
+      <a class="button danger" href="{% url 'delete_account' target_user.pk %}">
+        <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24">
+          <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+        </svg>
+        Delete Account
+      </a>
+    </section>
+  {% endif %}
 {% endblock %}

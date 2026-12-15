@@ -1,0 +1,29 @@
+{% extends 'office_hours/base.html' %}
+{% block title %}Confirm Account Deletion{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+  <p class="back-link"><a href="{% url 'admin_dashboard' %}">Back to Dashboard</a></p>
+  <div class="page-intro">
+    <h1>Delete staff account?</h1>
+    <p class="notice error" role="alert">
+      This will deactivate the account and prevent future sign-ins. Related records will be retained.
+    </p>
+  </div>
+  <section class="card">
+    <h2>{{ target_user.get_full_name|default:target_user.first_name|default:target_user.email }}</h2>
+    <p><strong>Email:</strong> {{ target_user.email }}</p>
+    <p><strong>Role:</strong> {{ target_user.get_role_display }}</p>
+    <form method="post" action="{% url 'delete_account' target_user.id %}">
+      {% csrf_token %}
+      <div class="actions">
+        <button class="danger" type="submit" name="confirm_delete" value="yes">
+          <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24">
+            <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+          </svg>
+          Yes, Delete Account
+        </button>
+        <a class="button secondary" href="{% url 'admin_dashboard' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

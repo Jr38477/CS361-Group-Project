@@ -1,6 +1,6 @@
 
 from django.contrib.auth import get_user_model, authenticate
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 User = get_user_model()
@@ -42,6 +42,11 @@ class SuccessfulAccountDeletionTests(DeleteAccountBaseTest):
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "staff/delete_account_confirm.html")
+        self.assertEqual(response.context["target_user"], self.target_user)
+        self.assertContains(response, self.target_user.email)
+        self.assertContains(response, self.target_user.get_role_display())
+        self.assertContains(response, 'name="csrfmiddlewaretoken"')
 
     def test_admin_can_deactivate_account(self):
         response = self.client.post(
@@ -53,6 +58,16 @@ class SuccessfulAccountDeletionTests(DeleteAccountBaseTest):
 
         self.assertEqual(response.status_code, 302)
         self.assertFalse(self.target_user.is_active)
+        self.assertFalse(self.target_user.has_usable_password())
+        self.assertRedirects(
+            response,
+            reverse("admin_dashboard"),
+            fetch_redirect_response=False,
+        )
+        self.assertIn(
+            "Account for student@example.com has been deactivated.",
+            [str(message) for message in response.wsgi_request._messages],
+        )
 
     def test_deactivated_account_remains_in_database(self):
         self.client.post(
@@ -93,6 +108,7 @@ class CancelAccountDeletionTests(DeleteAccountBaseTest):
         self.target_user.refresh_from_db()
 
         self.assertTrue(self.target_user.is_active)
+        self.assertTrue(self.target_user.has_usable_password())
 
 
 class UnauthorizedAccountDeletionTests(DeleteAccountBaseTest):
@@ -152,6 +168,16 @@ class UnauthorizedAccountDeletionTests(DeleteAccountBaseTest):
 
 
 class InvalidAccountDeletionTests(DeleteAccountBaseTest):
+
+    def test_confirm_post_requires_a_csrf_token(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.admin)
+
+        response = client.post(self.url, {"confirm_delete": "yes"})
+
+        self.target_user.refresh_from_db()
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(self.target_user.is_active)
 
     def test_get_request_does_not_delete_account(self):
         self.client.get(self.url)

@@ -7,11 +7,12 @@ from django.db import DatabaseError, transaction
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from ProjectApp.services import MSG_NO_ENROLLMENTS, student_courses
 
 from .forms import EditStaffAccountForm, EmailLoginForm, PreferredNameForm
+from .models import User
 from .services import (
     MSG_PASSWORD_CHANGED,
     MSG_PREFERRED_NAME_REMOVED,
@@ -140,7 +141,8 @@ def protected_view_example(request):
     return render(request, "accounts/protected_page.html", {"user": request.user})
 
 
-@login_required
+@login_required(login_url="login")
+@require_http_methods(["GET", "POST"])
 def delete_account(request, user_id):
     # Only administrators can delete accounts.
     if not request.user.is_superuser:
@@ -149,28 +151,27 @@ def delete_account(request, user_id):
         )
 
     # Find the account or return a 404 error.
-    user = get_object_or_404(
+    target_user = get_object_or_404(
         get_user_model(),
         pk=user_id
     )
 
-    # Display the confirmation page.
     if request.method == "GET":
         return render(
             request,
-            "accounts/delete_account.html",
-            {"account": user}
+            "staff/delete_account_confirm.html",
+            {"target_user": target_user},
         )
 
-    # Process the confirmation.
-    if request.method == "POST":
-
-        # Deactivate the account only if deletion is confirmed.
-        if request.POST.get("confirm_delete") == "yes":
-            user.is_active = False
-            user.save()
-
-        # Return to the administrator dashboard.
+    if request.POST.get("confirm_delete") == "yes":
+        target_user.is_active = False
+        target_user.set_unusable_password()
+        target_user.save(update_fields=("is_active", "password"))
+        display_name = target_user.get_full_name() or target_user.email
+        messages.success(
+            request,
+            f"Account for {display_name} has been deactivated.",
+        )
         return redirect("admin_dashboard")
 
     return redirect("admin_dashboard")
