@@ -1,1 +1,39 @@
 {% extends 'accounts/dashboard.html' %}
+{% block dashboard_content %}
+  <section aria-labelledby="my-courses-title">
+    <h2 id="my-courses-title">My courses</h2>
+    {% if enrollments %}
+      <div class="table-frame">
+        <table>
+          <thead>
+            <tr><th scope="col">Course</th><th scope="col">My sections</th><th scope="col">Course staff</th></tr>
+          </thead>
+          <tbody>
+            {% for enrollment in enrollments %}
+              <tr>
+                <td><strong>{{ enrollment.course.code }}</strong><br>{{ enrollment.course.course_name }}</td>
+                <td>
+                  {% for section in enrollment.sections.all %}
+                    {{ section.get_section_type_display }} {{ section.section_number }},
+                    {{ section.start_time|time:"g:i A" }}–{{ section.end_time|time:"g:i A" }}{% if section.staff %} ({{ section.staff.display_name }}){% endif %}{% if not forloop.last %}<br>{% endif %}
+                  {% empty %}
+                    <span class="muted">No sections assigned</span>
+                  {% endfor %}
+                </td>
+                <td>
+                  {% for assignment in enrollment.course.staff_list %}
+                    {{ assignment.user.display_name }} ({{ assignment.get_role_display }}){% if not forloop.last %}<br>{% endif %}
+                  {% empty %}
+                    <span class="muted">Not assigned yet</span>
+                  {% endfor %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">{{ no_enrollments_message }}</p>
+    {% endif %}
+  </section>
+{% endblock %}
