@@ -29,14 +29,9 @@ Documentation : Any relevant code comments, API documentation, or task boards (l
 4. Scrum meeting format/frequency and distribution of documentation tasks (meeting minutes, updating task board)
 
 Frequency:
--   Weekly meeting: In person/Online every Sunday 6-ish (Or whenever everyone is ready), lasting at
-  most 1 hour 30 minutes.
--   Sprints: two weeks long. Sprint planning happens at the Tuesday meeting
-  that starts a sprint, and the sprint review and retrospective happen at the
-  Tuesday meeting that ends one. The Tuesday in the middle of a sprint is a
-  regular check-in.
--   Stand-ups: async, posted in our group chat by 9 PM every Thursday and
-  Sunday.
+-   Weekly meetings: In person/Online every Tuesday at 11:30am, and Sunday at 6pm, lasting at most 1 hour 30 minutes.
+-   Sprints: two weeks long. Sprint planning happens at the first Tuesday meeting that starts a sprint, and the sprint review and retrospective happen at the second Sunday meeting that ends one. The first Sunday meeting in the middle of a sprint is a regular check-in.
+-   Stand-ups: async, posted in our group chat by 9 PM every Thursday and Sunday.
 
 Stand-up format:
 Each member posts answers to three questions:
@@ -46,42 +41,43 @@ Each member posts answers to three questions:
 If someone reports a blocker, the people who can help reply in the chat or
 meet up before the next Tuesday. Blockers don't wait for the weekly meeting.
 
-Tuesday meeting format
+First Tuesday meeting format
 -   Sprint start (planning):   move items from the Product Backlog to the
   Sprint Backlog, break them into issues, and assign an owner to each one.
+
+First Sunday meeting format
 -   Mid-sprint check-in:   go over the board, discuss blockers from the
   stand-ups, and adjust assignments if someone is overloaded.
+
+Second Sunday meeting format
 -   Sprint end (review and retrospective):   show what reached Done, then
   discuss what went well and one thing to improve next sprint. Unfinished
   items go back to the Product Backlog or carry into the next sprint.
 
   Documentation roles-   (rotate every sprint so everyone does each role)
--   Scrum Master: runs the Tuesday meeting, keeps it within 1 hour 30
+-   Scrum Master (Ajay): runs the Tuesday meeting, keeps it within 1 hour 30 
   minutes, and checks in on anyone who reported a blocker in a stand-up.
--   Note taker: records the minutes (attendance, decisions, task
+-   Note taker (Anthony): records the minutes (attendance, decisions, task
   assignments, blockers) and commits them to the repo as
-  `meetings/YYYY-MM-DD.md` within 24 hours of the meeting.
--   Board keeper: after each Tuesday meeting, makes sure the project board
+  `meetings/YYYY-MM-DD.md` within 24 hours of the meeting. 
+-   Board keeper (Aidyn): after each Tuesday meeting, makes sure the project board
   matches what was decided (new issues created, Sprint Backlog updated).
 -   Everyone: moves their own cards on the board as their work progresses
   and posts their stand-ups on time.
 
-  Role assignments: TBD
-Roles will be assigned at our next lab meeting, and this section will be updated with the rotation schedule.
 
-5. Procedure for adopting policies (e.g. code style, code check-in steps, documentation updates)
-if you adopt such a policy during the initial meeting, put it here
-proposal:Any team member can propose a new policy or a modification to an existing policy by bringing it up during the weekly meeting 
+5. Procedure for adopting policies (e.g. code style, code check-in steps, documentation updates): Any team member can propose a new policy or a modification to an existing policy by bringing it up during the weekly meeting 
 
-Discussion & Review : the team will discuss the proposal during the weekly meeting,evaluting its impact on workflow,code quality,and documentation standards
+Discussion & Review: The team will discuss the proposal during the weekly meeting,evaluting its impact on workflow,code quality,and documentation standards
 
 consensus:A policy is officaly adopted and regonzied my the group if it recieved the majority votes from all active members during the weekly meeting
 
 Document update:Once adopted,the board keeper or designeted note taker will update this charter witith 24 hours to reflect the newely established policy 
 
+Policies: Pull requests must always be checked off by another team member. 
+
 6. Procedure for handling a member who is not meeting expectations
-must include at least 3 actions before involving the instructor
-If a team member consistently misses deadlines, fails to communicate within the 24-hour window, or does not meet the "Definition of Done," the team will follow these progressive steps before involving the course instructor:
+If a team member consistently misses deadlines, fails to communicate within the 24-hour window, is repeatedly late, misses meetings, or does not meet the "Definition of Done," the team will follow these progressive steps before involving the course instructor:
 
 Informal direct check in: A team meber will reach out to the team meber and try to identify and potential blocker or personal challenges,and try to help them stay on track 
 
@@ -91,11 +87,14 @@ Formal Team Warning: If the action plan is ignored or milestones are missed with
 
 Instructor Consultation: If the member fails to respond or adjust after the formal team warning has been issued, the team will consult the course instructor for guidance and intervention.
 
+7. Group Contacts List (name, email):
+Aidyn Pedersen | aidyn@uwm.edu
+Alexander Feucht | awfeucht@uwm.edu
+Anthony Thorsen | thorso23@uwm.edu
+Hayden Paul Gussert | hgussert@uwm.edu
+Jared Paz | jaredpaz@uwm.edu
+Maxwell Meyers | meyers26@uwm.edu
 
-7. Signatures: each member must sign their name by typing their name at the bottom of the document.
+8. Signatures: each member must sign their name by typing their name at the bottom of the document.
 
-Jared Paz 11/10/2026 
-Maxwell Meyers
-Hayden Gussert (hgussert@uwm.edu)
-Aidyn Pedersen
-Anthony Thorson - 11/10/2026
+Hayden Gussert
