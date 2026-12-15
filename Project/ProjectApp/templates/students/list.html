@@ -1,0 +1,26 @@
+{% extends 'students/base.html' %}
+{% block content %}
+<div class="heading"><div><p class="eyebrow">Instructor</p><h1>Students</h1></div></div>
+<form class="search" method="get">
+  <label for="{{ filter_form.course.id_for_label }}">Course</label>
+  <div>{{ filter_form.course }}<button>Filter</button><a href="{% url 'students' %}">Clear</a></div>
+</form>
+<div class="table-frame"><table>
+  <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Courses</th><th scope="col">Actions</th></tr></thead>
+  <tbody>
+  {% for student in students %}
+    <tr>
+      <td>{{ student.last_name }}, {{ student.first_name }}</td>
+      <td>{{ student.email }}</td>
+      <td>{% for enrollment in student.taught_enrollments %}{{ enrollment.course.code }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      <td>
+        <a href="{% url 'edit_student' student.pk %}">Edit</a> ·
+        <a href="{% url 'reset_student_password' student.pk %}">Reset password</a>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4">No students are enrolled in your courses.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

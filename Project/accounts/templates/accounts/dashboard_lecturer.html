@@ -7,6 +7,11 @@
         <p class="muted">Batch-create student accounts and enroll them in your courses and sections.</p>
         <a class="button" href="{% url 'courses:batch_students' %}">Batch student accounts</a>
       </section>
+      <section class="card task-card">
+        <h2>Students</h2>
+        <p class="muted">See the students in your courses, correct their account information, or reset a password.</p>
+        <a class="button" href="{% url 'students' %}">Manage students</a>
+      </section>
     </div>
   {% endif %}
 {% endblock %}

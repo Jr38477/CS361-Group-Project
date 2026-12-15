@@ -1,0 +1,6 @@
+{% extends 'office_hours/base.html' %}
+{% block title %}Students{% endblock %}
+{% block brand %}<a class="brand" href="{% url 'students' %}">Office Hours</a>{% endblock %}
+{% block account_links %}
+  <a href="{% url 'lecturer_dashboard' %}">Dashboard</a>
+{% endblock %}
