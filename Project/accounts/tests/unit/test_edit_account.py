@@ -189,7 +189,7 @@ class EditStaffAccountViewTests(TestCase):
             response = self.client.post(self.url, self.valid_changes())
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "unsuccessful edits try again later")
+        self.assertContains(response, "Your edits were unsuccessful, please try again later.")
         self.assertEqual(self.target_state(), before)
 
     def test_only_superusers_can_edit_staff_accounts(self):

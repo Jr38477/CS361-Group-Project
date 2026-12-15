@@ -187,7 +187,9 @@ def edit_staff_account(request, user_id):
             status=403,
         )
 
-    target_user = User.objects.filter(pk=user_id).first()
+    target_user = User.objects.filter(
+        pk=user_id, role__in=(User.Role.LECTURER, User.Role.TA)
+    ).first()
     if target_user is None:
         messages.error(request, "Account could not be found.")
         return redirect("admin_dashboard")
@@ -219,7 +221,9 @@ def edit_staff_account(request, user_id):
                 messages.success(request, "Account updated.")
                 return redirect("edit_staff_account", user_id=target_user.pk)
             except DatabaseError:
-                messages.error(request, "unsuccessful edits try again later")
+                messages.error(
+                    request, "Your edits were unsuccessful, please try again later."
+                )
         else:
             missing_fields = [
                 field
