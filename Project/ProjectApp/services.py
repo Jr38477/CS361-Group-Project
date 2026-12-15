@@ -330,3 +330,41 @@ def bulk_create_or_update_students(course, sections, records):
         else:
             summary["updated"] += 1
     return summary
+
+
+# ---------------------------------------------------------------------------
+# Student dashboard: the courses a student is enrolled in
+# ---------------------------------------------------------------------------
+
+MSG_NO_ENROLLMENTS = "You are not enrolled in any courses yet."
+
+
+def student_courses(student):
+    """The student's own enrollments, ordered by course code.
+
+    Each enrollment comes with its course, the student's sections (with their
+    staff) and the course staff (instructor first, then TAs, as `staff_list`),
+    so the dashboard needs a fixed number of queries however many courses there are.
+    Anyone who is not an active student gets no enrollments.
+    """
+    if not (
+        getattr(student, "is_authenticated", False)
+        and student.is_active
+        and getattr(student, "role", None) == get_user_model().Role.STUDENT
+    ):
+        return Enrollment.objects.none()
+    return (
+        Enrollment.objects.filter(student=student)
+        .select_related("course")
+        .prefetch_related(
+            Prefetch("sections", queryset=Section.objects.select_related("staff").order_by("section_number")),
+            Prefetch(
+                "course__staff_assignments",
+                queryset=StaffAssignment.objects.select_related("user").order_by(
+                    "role", "user__last_name", "user__first_name", "user__email"
+                ),
+                to_attr="staff_list",
+            ),
+        )
+        .order_by("course__course_type", "course__course_number")
+    )
