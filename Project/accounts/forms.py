@@ -1,7 +1,11 @@
 from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 
 from .services import PREFERRED_NAME_MAX_LENGTH, normalize_preferred_name
+
+User = get_user_model()
 
 
 class EmailLoginForm(forms.Form):
@@ -49,3 +53,41 @@ class PreferredNameForm(forms.Form):
 
     def clean_preferred_name(self):
         return normalize_preferred_name(self.cleaned_data.get("preferred_name"))
+
+
+class EditStaffAccountForm(forms.Form):
+    """Validate changes to an instructor or teaching assistant account."""
+
+    name = forms.CharField(label="Full Name", max_length=150, required=True)
+    email = forms.EmailField(label="Email Address", required=True)
+    role = forms.ChoiceField(
+        required=True,
+        choices=(("", "Select a role"), ("instructor", "Instructor"), ("ta", "Teaching Assistant")),
+    )
+
+    def __init__(self, *args, target_user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.target_user = target_user
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if not name:
+            raise ValidationError("Name is required.")
+        return name
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        existing_accounts = User.objects.filter(email__iexact=email)
+        usernames = User.objects.filter(username=email)
+        if self.target_user is not None:
+            existing_accounts = existing_accounts.exclude(pk=self.target_user.pk)
+            usernames = usernames.exclude(pk=self.target_user.pk)
+        if existing_accounts.exists() or usernames.exists():
+            raise ValidationError("An account with this email already exists.")
+        return email
+
+    def clean_role(self):
+        role = self.cleaned_data["role"].strip().lower()
+        if role not in ("instructor", "ta"):
+            raise ValidationError("Invalid role. Role must be instructor or ta.")
+        return role

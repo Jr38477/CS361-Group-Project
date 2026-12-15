@@ -4,6 +4,7 @@ from .views import (
     admin_dashboard,
     change_password,
     delete_account,
+    edit_staff_account,
     home,
     lecturer_dashboard,
     login_view,
@@ -26,4 +27,5 @@ urlpatterns = [
     path("staff/delete/<int:user_id>/", delete_account, name="delete_account"),
     path("account/", my_account, name="my_account"),
     path("account/password/", change_password, name="change_password"),
+    path("staff/<int:user_id>/edit/", edit_staff_account, name="edit_staff_account"),
 ]
