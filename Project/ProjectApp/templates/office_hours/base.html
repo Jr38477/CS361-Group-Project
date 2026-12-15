@@ -11,7 +11,7 @@
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="site-header-inner">
-      {% block brand %}<span class="brand">Office Hours</span>{% endblock %}
+      {% block brand %}<a class="brand" href="{% url 'home' %}">Office Hours</a>{% endblock %}
       {% block header_actions %}
         {% if user.is_authenticated %}
           <nav class="site-nav" aria-label="Account">

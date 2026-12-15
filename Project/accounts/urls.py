@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     admin_dashboard,
     delete_account,
+    home,
     lecturer_dashboard,
     login_view,
     logout_view,
@@ -12,6 +13,7 @@ from .views import (
 )
 
 urlpatterns = [
+    path("", home, name="home"),
     path("login/", login_view, name="login"),
     path("logout/", logout_view, name="logout"),
     path("dashboard/admin/", admin_dashboard, name="admin_dashboard"),

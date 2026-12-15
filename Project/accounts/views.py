@@ -144,3 +144,14 @@ def delete_account(request, user_id):
         return redirect("admin_dashboard")
 
     return redirect("admin_dashboard")
+
+
+def home(request):
+    """Public home page. Logged-in users get a link to their own dashboard."""
+    dashboard_url_name = None
+    if request.user.is_authenticated:
+        try:
+            dashboard_url_name = get_dashboard_url_name(request.user)
+        except ValueError:
+            dashboard_url_name = None
+    return render(request, "accounts/home.html", {"dashboard_url_name": dashboard_url_name})
