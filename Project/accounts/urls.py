@@ -2,11 +2,13 @@ from django.urls import path
 
 from .views import (
     admin_dashboard,
+    change_password,
     delete_account,
     home,
     lecturer_dashboard,
     login_view,
     logout_view,
+    my_account,
     protected_view_example,
     student_dashboard,
     ta_dashboard,
@@ -22,4 +24,6 @@ urlpatterns = [
     path("dashboard/student/", student_dashboard, name="student_dashboard"),
     path("protected/", protected_view_example, name="protected_view_example"),
     path("staff/delete/<int:user_id>/", delete_account, name="delete_account"),
+    path("account/", my_account, name="my_account"),
+    path("account/password/", change_password, name="change_password"),
 ]
