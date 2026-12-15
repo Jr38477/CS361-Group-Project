@@ -1,0 +1,15 @@
+{% extends 'office_hours/base.html' %}
+{% block title %}Welcome{% endblock %}
+{% block header_actions %}{% if user.is_authenticated %}{{ block.super }}{% endif %}{% endblock %}
+{% block main_class %}narrow sign-in{% endblock %}
+{% block content %}
+  <section class="card sign-in-card" aria-labelledby="home-title">
+    <h1 id="home-title">Office Hours</h1>
+    <p class="muted">Plan and manage office hours for your courses, and keep your account up to date.</p>
+    {% if user.is_authenticated and dashboard_url_name %}
+      <a class="button full-width" href="{% url dashboard_url_name %}">Go to my dashboard</a>
+    {% else %}
+      <a class="button full-width" href="{% url 'login' %}">Log in</a>
+    {% endif %}
+  </section>
+{% endblock %}
