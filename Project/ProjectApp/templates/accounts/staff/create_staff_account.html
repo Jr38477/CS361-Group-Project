@@ -1,6 +1,9 @@
 {% extends 'office_hours/base.html' %}
 {% block title %}Create Staff Account{% endblock %}
 {% block main_class %}narrow{% endblock %}
+{% block account_links %}
+  <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+{% endblock %}
 {% block content %}
   <p class="back-link"><a href="{% url 'admin_dashboard' %}">Back to Dashboard</a></p>
   <div class="page-intro">

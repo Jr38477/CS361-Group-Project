@@ -94,6 +94,41 @@ SectionFormSet = formset_factory(
 )
 
 
+class BatchStudentForm(forms.Form):
+    """Collect the course, sections, and pasted student records for PB-16."""
+
+    course = forms.ModelChoiceField(
+        queryset=Course.objects.all(),
+        empty_label="Select a course",
+        error_messages={"invalid_choice": "Select a course you have access to."},
+    )
+    sections = forms.ModelMultipleChoiceField(
+        queryset=Section.objects.all(),
+        help_text="Hold Ctrl (or Cmd) to select more than one section.",
+    )
+    student_data = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 10}),
+        required=False,
+        help_text="One student per line: email, first name, last name",
+    )
+
+    def clean_sections(self):
+        sections = self.cleaned_data.get("sections")
+        if not sections:
+            raise ValidationError("Select at least one section.")
+        return sections
+
+    def clean(self):
+        cleaned = super().clean()
+        course = cleaned.get("course")
+        sections = cleaned.get("sections")
+        if course is not None and sections:
+            foreign = [section for section in sections if section.course_id != course.pk]
+            if foreign:
+                self.add_error("sections", "All selected sections must belong to the selected course.")
+        return cleaned
+
+
 class CreateStaffAccountForm(forms.Form):
     """Validate the information needed to create an instructor or TA."""
 

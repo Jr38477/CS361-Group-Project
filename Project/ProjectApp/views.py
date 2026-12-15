@@ -16,6 +16,7 @@ from django.views import View
 from . import services
 from .forms import (
     MAX_SECTIONS_PER_SUBMISSION,
+    BatchStudentForm,
     CourseForm,
     CreateStaffAccountForm,
     SectionForm,
@@ -33,6 +34,91 @@ class AdministratorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
 
     def test_func(self):
         return is_administrator(self.request.user)
+
+
+class BatchStudentRequiredMixin(LoginRequiredMixin, View):
+    """Allow administrators and lecturers; everyone else gets the 403 page."""
+
+    login_url = reverse_lazy("login")
+
+    def can_manage_students(self, user):
+        return is_administrator(user) or (
+            user.is_active and user.role == get_user_model().Role.LECTURER
+        )
+
+    def dispatch(self, request, *args, **kwargs):
+        # Anonymous visitors fall through to LoginRequiredMixin, which
+        # redirects them to the login page; signed-in users without access
+        # get the 403 page.
+        if request.user.is_authenticated and not self.can_manage_students(request.user):
+            return render(
+                request,
+                "403.html",
+                {"permission_message": "You are not authorized to manage student accounts in bulk."},
+                status=403,
+            )
+        return super().dispatch(request, *args, **kwargs)
+
+
+class BatchStudentView(BatchStudentRequiredMixin):
+    """Batch create/update student accounts and enroll them in a course."""
+
+    def build_form(self, data=None):
+        form = BatchStudentForm(data)
+        courses = services.get_visible_courses(self.request.user)
+        form.fields["course"].queryset = courses
+        form.fields["sections"].queryset = Section.objects.filter(course__in=courses)
+        return form
+
+    def render_page(self, form):
+        section_course_map = {
+            str(pk): course_id
+            for pk, course_id in form.fields["sections"].queryset.values_list("pk", "course_id")
+        }
+        return render(request=self.request, template_name="courses/batch_students.html", context={
+            "form": form,
+            "section_course_map": section_course_map,
+        })
+
+    def get(self, request):
+        return self.render_page(self.build_form())
+
+    def post(self, request):
+        form = self.build_form(request.POST)
+        if not form.is_valid():
+            messages.error(request, "Please fix the errors below.")
+            return self.render_page(form)
+
+        course = form.cleaned_data["course"]
+        sections = list(form.cleaned_data["sections"])
+        records = services.parse_student_data(form.cleaned_data["student_data"])
+        if not records:
+            messages.error(
+                request,
+                "No student data was pasted. Paste records as 'email, first name, last name'.",
+            )
+            return self.render_page(form)
+
+        try:
+            summary = services.bulk_create_or_update_students(course, sections, records)
+        except DatabaseError:
+            logger.exception("Batch student processing failed")
+            messages.error(request, "The student batch could not be processed. Please try again.")
+            return self.render_page(form)
+
+        if summary["errors"]:
+            messages.error(
+                request,
+                "Some records could not be processed: " + "; ".join(summary["errors"]),
+            )
+        else:
+            messages.success(
+                request,
+                f"Done. {summary['created']} accounts created, "
+                f"{summary['updated']} existing accounts updated, "
+                f"{summary['enrollments']} enrollments processed.",
+            )
+        return self.render_page(form)
 
 
 class CourseListView(AdministratorRequiredMixin, View):

@@ -1,0 +1,46 @@
+{% extends 'courses/base.html' %}
+{% load static %}
+{% block title %}Batch student accounts{% endblock %}
+{% block content %}
+<p class="back-link"><a href="{% url 'courses:list' %}">Back to courses</a></p>
+<div class="page-intro">
+  <p class="eyebrow">Administrator</p>
+  <h1>Batch student accounts</h1>
+  <p class="muted">Select a course and its sections, then paste the student records below. Existing accounts are kept as they are and simply enrolled; new accounts are created with the default password.</p>
+</div>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <section class="card">
+    <h2>Course and sections</h2>
+    <div class="field">
+      {{ form.course.label_tag }}
+      {{ form.course }}
+      {{ form.course.errors }}
+    </div>
+    <div class="field">
+      {{ form.sections.label_tag }}
+      {{ form.sections }}
+      {{ form.sections.errors }}
+      {% if form.sections.help_text %}<small class="muted" id="{{ form.sections.auto_id }}_helptext">{{ form.sections.help_text }}</small>{% endif %}
+      <small class="muted">Sections appear here once a course is selected.</small>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Student data</h2>
+    <p class="muted">Paste one student per line in the format <code>email, first name, last name</code>.</p>
+    <div class="field">
+      {{ form.student_data.label_tag }}
+      {{ form.student_data }}
+      {{ form.student_data.errors }}
+      {% if form.student_data.help_text %}<small class="muted" id="{{ form.student_data.auto_id }}_helptext">{{ form.student_data.help_text }}</small>{% endif %}
+    </div>
+  </section>
+  <div class="actions">
+    <button type="submit">Create accounts/enrollments</button>
+    <a class="button secondary" href="{% url 'courses:list' %}">Cancel</a>
+  </div>
+</form>
+{{ section_course_map|json_script:"section-course-map" }}
+<script src="{% static 'courses/batch_students.js' %}" defer></script>
+{% endblock %}
