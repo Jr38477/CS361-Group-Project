@@ -1,13 +1,24 @@
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from .forms import EmailLoginForm
-from .services import authenticate_user, end_user_session, get_dashboard_url_name, user_has_role
+from .forms import EmailLoginForm, PreferredNameForm
+from .services import (
+    MSG_PASSWORD_CHANGED,
+    MSG_PREFERRED_NAME_REMOVED,
+    MSG_PREFERRED_NAME_SAVED,
+    authenticate_user,
+    end_user_session,
+    finish_password_change,
+    get_dashboard_url_name,
+    set_preferred_name,
+    user_has_role,
+)
 
 
 def login_view(request):
@@ -144,3 +155,32 @@ def delete_account(request, user_id):
         return redirect("admin_dashboard")
 
     return redirect("admin_dashboard")
+
+@never_cache
+@login_required(login_url="login")
+def my_account(request):
+    """PB-23 P24: the user's own account. Only the preferred name can be changed here."""
+    if request.method == "POST":
+        form = PreferredNameForm(request.POST)  # one field, so any other posted values are ignored
+        if form.is_valid():
+            name = set_preferred_name(request.user, form.cleaned_data["preferred_name"])
+            messages.success(request, MSG_PREFERRED_NAME_SAVED if name else MSG_PREFERRED_NAME_REMOVED)
+            return redirect("my_account")
+    else:
+        form = PreferredNameForm(initial={"preferred_name": request.user.preferred_name})
+    return render(request, "accounts/my_account.html", {"form": form})
+
+
+@never_cache
+@login_required(login_url="login")
+def change_password(request):
+    """PB-23 P25: change one's own password; the current password is required."""
+    if request.method == "POST":
+        form = PasswordChangeForm(request.user, request.POST)
+        if form.is_valid():
+            finish_password_change(request, form)
+            messages.success(request, MSG_PASSWORD_CHANGED)
+            return redirect("my_account")
+    else:
+        form = PasswordChangeForm(request.user)
+    return render(request, "accounts/change_password.html", {"form": form})

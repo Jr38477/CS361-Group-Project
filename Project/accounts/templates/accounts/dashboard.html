@@ -3,7 +3,8 @@
 {% block content %}
   <div class="page-intro">
     <h1>{{ role }} Dashboard</h1>
-    <p class="muted">Signed in as {{ user.email }}.</p>
+    <p>Welcome, {{ user.display_name }}.</p>
+    <p class="muted">Signed in as {{ user.email }}. <a href="{% url 'my_account' %}">My account</a></p>
   </div>
   {% block dashboard_content %}{% endblock %}
 {% endblock %}
