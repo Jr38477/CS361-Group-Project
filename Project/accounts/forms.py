@@ -32,6 +32,7 @@ class EmailLoginForm(forms.Form):
         """Coordinate form-wide validation checks."""
         return super().clean()
 
+
 class PreferredNameForm(forms.Form):
     """PB-23: the only field a user can change about their own name.
 
